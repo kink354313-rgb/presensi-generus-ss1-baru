@@ -211,6 +211,7 @@ ${teachers.map(t=>`<div class="listitem">${esc(t.name||'Guru')} · ${esc(clsName
 </div>`);
 }
 
+/* BERANDA GURU + DAFTAR NAMA SANTRI */
 async function teacherHome(){
 show(`<h2>Beranda Guru</h2><div class="panel">Memuat ringkasan kelas...</div>`);
 try{
@@ -222,18 +223,46 @@ getDoc(doc(db,'monthlyReports',c+'_'+m))
 const report=rr.exists()?rr.data():{};
 const attendance=report.attendancePercentage;
 const material=report.achievement;
+
+const roster=ss.docs.map(d=>({id:d.id,...d.data()}))
+.sort((a,b)=>(a.name||'').localeCompare(b.name||'','id'));
+
+const boys=roster.filter(s=>s.gender==='Laki-laki');
+const girls=roster.filter(s=>s.gender==='Perempuan');
+const unknown=roster.filter(s=>s.gender!=='Laki-laki'&&s.gender!=='Perempuan');
+
+const renderNames=list=>list.length
+?list.map((s,i)=>`<div class="listitem">${i+1}. ${esc(s.name||'Tanpa nama')}</div>`).join('')
+:'<p class="empty">Belum ada santri.</p>';
+
 show(`<h2>Beranda Guru</h2>
 <p><span class="pill">${esc(clsName(c))}</span></p>
 <div class="grid">
-<div class="stat"><b>${ss.size}</b>Santri aktif</div>
+<div class="stat"><b>${roster.length}</b>Santri aktif</div>
 <div class="stat"><b>${rr.exists()?'Sudah':'Belum'}</b>Laporan bulan ini</div>
 <div class="stat"><b>${attendance===undefined||attendance===null?'—':attendance+'%'}</b>Kehadiran bulan ini</div>
 <div class="stat"><b>${material===undefined||material===null?'—':material+'%'}</b>Pencapaian materi</div>
 </div>
-<div class="panel"><h3>Ringkasan bulan ${esc(m)}</h3>
+
+<div class="panel">
+<h3>Ringkasan bulan ${esc(m)}</h3>
 <p>Persentase kehadiran: <b>${attendance===undefined||attendance===null?'Belum diisi':attendance+'%'}</b></p>
 <p>Persentase pencapaian materi: <b>${material===undefined||material===null?'Belum diisi':material+'%'}</b></p>
-<p class="muted">Isi atau perbarui kedua persentase melalui menu Laporan Bulanan.</p></div>`);
+<p class="muted">Isi atau perbarui kedua persentase melalui menu Laporan Bulanan.</p>
+</div>
+
+<div class="panel">
+<h3>Daftar Nama Santri</h3>
+<p><span class="pill">Total ${roster.length} santri aktif</span></p>
+
+<h3>Santri Laki-laki (${boys.length})</h3>
+${renderNames(boys)}
+
+<h3>Santri Perempuan (${girls.length})</h3>
+${renderNames(girls)}
+
+${unknown.length?`<h3>Jenis Kelamin Belum Diisi (${unknown.length})</h3>${renderNames(unknown)}`:''}
+</div>`);
 }catch(e){
 show(`<h2>Beranda Guru</h2><div class="status">Gagal memuat ringkasan: ${esc(e.code||'')} ${esc(e.message)}</div>`);
 }
