@@ -158,7 +158,7 @@ return s.docs.map(d=>({id:d.id,...d.data()}));
 function tabs(){
 const a=profile.role==='admin'
 ?[['home','Ringkasan'],['teachers','Data Guru'],['students','Data Santri'],['reports','Laporan Bulanan'],['percent','Persentase']]
-:[['home','Beranda'],['attendance','Presensi'],['report','Laporan Bulanan']];
+:[['home','Beranda'],['report','Laporan Bulanan']];
 
 $('tabs').innerHTML=a.map(([id,n])=>`<button data-tab="${id}" class="${tab===id?'':'secondary'}">${n}</button>`).join('');
 $('tabs').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>openTab(b.dataset.tab));
@@ -171,7 +171,6 @@ try{
 if(t==='home')return profile.role==='admin'?adminHome():teacherHome();
 if(t==='teachers')return teachersView();
 if(t==='students')return studentsView();
-if(t==='attendance')return attendanceView();
 if(t==='report')return reportForm();
 if(t==='reports')return reportsView();
 if(t==='percent')return percentView();
@@ -216,25 +215,25 @@ async function teacherHome(){
 show(`<h2>Beranda Guru</h2><div class="panel">Memuat ringkasan kelas...</div>`);
 try{
 const c=profile.classId,m=monthNow();
-const [ss,aa,rr,allAtt]=await Promise.all([
+const [ss,rr]=await Promise.all([
 getDocs(query(collection(db,'students'),where('classId','==',c),where('active','==',true))),
-getDocs(query(collection(db,'attendance'),where('classId','==',c),where('date','==',today()))),
-getDoc(doc(db,'monthlyReports',c+'_'+m)),
-getDocs(query(collection(db,'attendance'),where('classId','==',c)))
+getDoc(doc(db,'monthlyReports',c+'_'+m))
 ]);
-const ats=allAtt.docs.map(d=>d.data()).filter(x=>(x.date||'').startsWith(m));
-const pct=ats.length?Math.round(100*ats.filter(x=>x.status==='Hadir').length/ats.length):null;
+const report=rr.exists()?rr.data():{};
+const attendance=report.attendancePercentage;
+const material=report.achievement;
 show(`<h2>Beranda Guru</h2>
 <p><span class="pill">${esc(clsName(c))}</span></p>
 <div class="grid">
 <div class="stat"><b>${ss.size}</b>Santri aktif</div>
-<div class="stat"><b>${aa.size}</b>Presensi hari ini</div>
-<div class="stat"><b>${pct===null?'—':pct+'%'}</b>Kehadiran bulan ini</div>
 <div class="stat"><b>${rr.exists()?'Sudah':'Belum'}</b>Laporan bulan ini</div>
+<div class="stat"><b>${attendance===undefined||attendance===null?'—':attendance+'%'}</b>Kehadiran bulan ini</div>
+<div class="stat"><b>${material===undefined||material===null?'—':material+'%'}</b>Pencapaian materi</div>
 </div>
 <div class="panel"><h3>Ringkasan bulan ${esc(m)}</h3>
-<p>Persentase pencapaian materi: <b>${rr.exists()?(rr.data().achievement||0)+'%':'Belum ada data'}</b></p>
-<p class="muted">Gunakan menu Presensi untuk mencatat kehadiran dan Laporan Bulanan untuk mengirim atau memperbaiki laporan.</p></div>`);
+<p>Persentase kehadiran: <b>${attendance===undefined||attendance===null?'Belum diisi':attendance+'%'}</b></p>
+<p>Persentase pencapaian materi: <b>${material===undefined||material===null?'Belum diisi':material+'%'}</b></p>
+<p class="muted">Isi atau perbarui kedua persentase melalui menu Laporan Bulanan.</p></div>`);
 }catch(e){
 show(`<h2>Beranda Guru</h2><div class="status">Gagal memuat ringkasan: ${esc(e.code||'')} ${esc(e.message)}</div>`);
 }
@@ -349,75 +348,6 @@ window.scrollTo({top:0,behavior:'smooth'});
 });
 }
 
-async function attendanceView(){
-const c=profile.classId;
-let selectedDate=today();
-
-async function renderAttendance(){
-const date=selectedDate;
-const [ss,old]=await Promise.all([
-getDocs(query(collection(db,'students'),where('classId','==',c),where('active','==',true))),
-getDocs(query(collection(db,'attendance'),where('classId','==',c),where('date','==',date)))
-]);
-
-const prior={};
-old.forEach(d=>prior[d.data().studentId]=d.data().status);
-
-const rows=ss.docs.map(d=>`<div class="student"><span>${esc(d.data().name)}</span>
-<select data-student="${d.id}">${['Hadir','Izin','Sakit','Tidak Hadir'].map(v=>`<option ${prior[d.id]===v?'selected':''}>${v}</option>`).join('')}</select>
-</div>`).join('');
-
-show(`<h2>Presensi Kelas</h2>
-<p><span class="pill">${esc(clsName(c))}</span></p>
-<div class="panel">
-<label>Tanggal kegiatan</label>
-<input id="attendanceDate" type="date" value="${date}" max="${today()}">
-<p class="muted">Pilih tanggal kegiatan sebenarnya. Guru dapat mengisi presensi untuk tanggal sebelumnya jika terlupa.</p>
-${rows||'<p class="empty">Belum ada santri aktif.</p>'}
-<button id="saveAttendance" ${ss.empty?'disabled':''}>Simpan Presensi</button>
-<div id="attMsg" class="status hidden"></div>
-</div>`);
-
-$('attendanceDate').onchange=async()=>{
-const v=$('attendanceDate').value;
-if(!v)return;
-if(v>today()){
-alert('Tanggal presensi tidak boleh melewati hari ini.');
-$('attendanceDate').value=selectedDate;
-return;
-}
-selectedDate=v;
-await renderAttendance();
-};
-
-$('saveAttendance').onclick=async()=>{
-const btn=$('saveAttendance');
-btn.disabled=true;
-say('attMsg','Sedang menyimpan presensi tanggal '+date+'...');
-try{
-for(const el of document.querySelectorAll('[data-student]')){
-const sid=el.dataset.student;
-await setDoc(doc(db,'attendance',c+'_'+date+'_'+sid),{
-classId:c,date,studentId:sid,status:el.value,
-teacherUid:user.uid,updatedAt:serverTimestamp()
-},{merge:true});
-}
-say('attMsg','Presensi tanggal '+date+' berhasil disimpan.');
-}catch(e){
-say('attMsg','Gagal menyimpan: '+(e.code||'')+' '+e.message);
-}finally{
-btn.disabled=false;
-}
-};
-}
-
-try{
-await renderAttendance();
-}catch(e){
-show(`<h2>Presensi Kelas</h2><div class="status">Gagal memuat presensi: ${esc(e.code||'')} ${esc(e.message)}</div>`);
-}
-}
-
 /* FORM LAPORAN GURU */
 async function reportForm(){
 const c=profile.classId,m=monthNow();
@@ -426,6 +356,7 @@ show(`<h2>Laporan Bulanan</h2>
 <div class="panel">
 <label>Bulan laporan</label><input id="reportMonth" type="month" value="${m}">
 <label>Pertemuan terlaksana</label><input id="meetings" type="number" min="0">
+<label>Persentase kehadiran bulanan (%)</label><input id="attendancePercentage" type="number" min="0" max="100" placeholder="Contoh: 85">
 <h3>Materi yang disampaikan</h3>
 ${materialFields.map(([k,n])=>`<label>${n}</label><textarea id="mat_${k}"></textarea>`).join('')}
 <label>Persentase pencapaian materi (%)</label><input id="achievement" type="number" min="0" max="100">
@@ -448,12 +379,13 @@ throw Error('Laporan bulan ini tercatat atas akun guru lain. Hubungi Admin untuk
 }
 
 $('meetings').value=d.actualMeetings??'';
+$('attendancePercentage').value=d.attendancePercentage??'';
 $('achievement').value=d.achievement??'';
 $('notes').value=d.notes??'';
 materialFields.forEach(([k])=>$('mat_'+k).value=(d.materialDetails||{})[k]||'');
 $('reportMsg').classList.add('hidden');
 }catch(e){
-say('reportMsg','Gagal memuat laporan: '+(e.code?e.code+' — ':'')+e.message);
+say('reportMsg','Gagal memuat laporan: '+(e.code?' — ':'')+e.message);
 }
 }
 
@@ -469,8 +401,13 @@ btn.disabled=true;
 say('reportMsg','Sedang menyimpan laporan...');
 
 try{
+const attendanceRaw=$('attendancePercentage').value;
+const attendancePercentage=Number(attendanceRaw);
 const achievement=Number($('achievement').value||0);
 const meetings=Number($('meetings').value||0);
+
+if(attendanceRaw===''||!Number.isFinite(attendancePercentage)||attendancePercentage<0||attendancePercentage>100)
+throw Error('Persentase kehadiran wajib diisi antara 0 sampai 100.');
 
 if(!Number.isFinite(achievement)||achievement<0||achievement>100)
 throw Error('Persentase pencapaian harus antara 0 sampai 100.');
@@ -500,6 +437,7 @@ const payload={
 classId:c,
 month:mo,
 actualMeetings:meetings,
+attendancePercentage,
 materialDetails,
 materials:Object.values(materialDetails).filter(Boolean).join('\n'),
 achievement,
@@ -516,7 +454,7 @@ await setDoc(doc(db,'monthlyReports',c+'_'+mo),payload,{merge:true});
 
 say('reportMsg','Laporan berhasil disimpan.');
 }catch(e){
-say('reportMsg','Gagal menyimpan laporan: '+(e.code?e.code+' — ':'')+e.message);
+say('reportMsg','Gagal menyimpan laporan: '+(e.code?' — ':'')+e.message);
 }finally{
 btn.disabled=false;
 }
@@ -550,7 +488,7 @@ th{background:#f8edf1}
 @page{size:A4;margin:15mm}
 </style></head><body>
 <h1>PRESENSI GENERUS SS1</h1><h2>LAPORAN KEGIATAN BULANAN</h2>
-<div class="meta">Bulan: ${esc(x.month)}<br>Guru: ${esc(x.teacherName||'-')}<br>Kelas: ${esc(clsName(x.classId))}<br>Pertemuan: ${x.actualMeetings||0}<br>Pencapaian materi: ${x.achievement||0}%</div>
+<div class="meta">Bulan: ${esc(x.month)}<br>Guru: ${esc(x.teacherName||'-')}<br>Kelas: ${esc(clsName(x.classId))}<br>Pertemuan: ${x.actualMeetings||0}<br>Persentase kehadiran: ${x.attendancePercentage??'-'}%<br>Pencapaian materi: ${x.achievement??'-'}%</div>
 <h3>Santri laki-laki (${boys.length})</h3><ul>${list(boys)}</ul>
 <h3>Santri perempuan (${girls.length})</h3><ul>${list(girls)}</ul>
 <h3>Materi</h3><table>${rows}</table>
@@ -587,7 +525,8 @@ const girls=roster.filter(s=>s.gender==='Perempuan');
 
 return `<div class="panel">
 <h3>${esc(x.month)} · ${esc(clsName(x.classId))}</h3>
-<p>Guru: <b>${esc(x.teacherName||'-')}</b> · Pertemuan: ${x.actualMeetings||0} · Pencapaian: ${x.achievement||0}%</p>
+<p>Guru: <b>${esc(x.teacherName||'-')}</b> · Pertemuan: ${x.actualMeetings||0}</p>
+<p>Persentase kehadiran: <b>${x.attendancePercentage===undefined||x.attendancePercentage===null?'Belum diisi':x.attendancePercentage+'%'}</b> · Pencapaian materi: <b>${x.achievement??'-'}%</b></p>
 <p>Laki-laki: ${boys.length} · Perempuan: ${girls.length}</p>
 <details>
 <summary>Lihat nama santri dan materi</summary>
@@ -669,18 +608,16 @@ const ids=selected==='all'
 ?young
 :[selected];
 
-const [at,rs]=await Promise.all([all('attendance'),all('monthlyReports')]);
+const rs=await all('monthlyReports');
 
 const monthly=Array.from({length:12},(_,i)=>{
 const mo=year+'-'+String(i+1).padStart(2,'0');
-const a=at.filter(x=>ids.includes(x.classId)&&(x.date||'').startsWith(mo));
 const r=rs.filter(x=>ids.includes(x.classId)&&x.month===mo);
-
-const value=mode==='attendance'
-?(a.length?100*a.filter(x=>x.status==='Hadir').length/a.length:null)
-:(r.length?r.reduce((sum,x)=>sum+Number(x.achievement||0),0)/r.length:null);
-
-return {label:monthNames[i],value,count:mode==='attendance'?a.length:r.length};
+const usable=mode==='attendance'?r.filter(x=>x.attendancePercentage!==undefined&&x.attendancePercentage!==null&&x.attendancePercentage!==''):r;
+const value=usable.length
+?usable.reduce((sum,x)=>sum+Number(mode==='attendance'?x.attendancePercentage:x.achievement||0),0)/usable.length
+:null;
+return {label:monthNames[i],value,count:usable.length};
 });
 
 const W=720,H=320,L=48,R=15,T=25,B=48;
@@ -733,7 +670,7 @@ const details=monthly.map(p=>`
 <b>${p.label}</b>
 <span style="float:right">${p.value===null?'Belum ada data':Math.round(p.value)+'%'}</span>
 <div class="track"><div class="fill" style="width:${p.value===null?0:p.value}%"></div></div>
-<small>${p.count} ${mode==='attendance'?'catatan presensi':'laporan bulanan'}</small>
+<small>${p.count} laporan bulanan</small>
 </div>`).join('');
 
 $('percentResult').innerHTML=`
@@ -752,7 +689,7 @@ ${grid}${lines}${points}${labels}
 ${details}
 <p class="muted">
 ${mode==='attendance'
-?'Persentase = catatan Hadir dibagi seluruh catatan presensi tersimpan.'
+?'Persentase = rata-rata persentase kehadiran yang diisi Guru pada laporan bulanan.'
 :'Persentase = rata-rata pencapaian materi dari laporan bulanan.'}
 Bulan tanpa data tidak dihitung sebagai 0%.
 </p>`;
