@@ -1,35 +1,36 @@
+
 <!doctype html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#14532d">
+<meta name="theme-color" content="#800020">
 <title>PRESENSI GENERUS SS1</title>
 <style>
-:root{--g:#14532d;--g2:#166534;--bg:#f3f7f3;--line:#dce7dd;--ink:#17211b;--muted:#647067;--red:#991b1b}
+:root{--g:#800020;--g2:#9b2343;--bg:#fff7f8;--line:#ead5dc;--ink:#2b1720;--muted:#76636b;--red:#991b1b}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px Arial,sans-serif}
 header{background:var(--g);color:white;padding:17px 16px;position:sticky;top:0;z-index:5}
 header h1{font-size:21px;margin:0}
-header p{margin:5px 0 0;color:#d8eadb;font-size:13px}
+header p{margin:5px 0 0;color:#f5dce4;font-size:13px}
 main{max-width:1000px;margin:auto;padding:14px}
-.panel,.card{background:white;border:1px solid var(--line);border-radius:13px;padding:15px;margin:11px 0;box-shadow:0 2px 8px #183b2110}
+.panel,.card{background:white;border:1px solid var(--line);border-radius:13px;padding:15px;margin:11px 0;box-shadow:0 2px 8px #4b102010}
 h2{font-size:19px;margin:0 0 13px}
 h3{font-size:16px;margin:14px 0 8px}
 label{display:block;font-weight:700;font-size:13px;margin:10px 0 5px}
-input,select,textarea,button{font:inherit;width:100%;padding:11px;border:1px solid #cbd8cd;border-radius:9px;background:white;color:var(--ink)}
+input,select,textarea,button{font:inherit;width:100%;padding:11px;border:1px solid #ddc8d0;border-radius:9px;background:white;color:var(--ink)}
 textarea{min-height:75px;resize:vertical}
 button{background:var(--g2);color:white;border:0;font-weight:700;margin-top:9px;cursor:pointer}
-button.secondary{background:#e7f0e8;color:var(--g)}
+button.secondary{background:#f6e8ed;color:var(--g)}
 button.danger{background:#fee2e2;color:var(--red)}
 button:disabled{opacity:.5}
 .hidden{display:none!important}
 .muted,small{color:var(--muted);font-size:12px}
-.status{padding:10px;border-radius:9px;background:#edf5ee;margin:10px 0;font-size:13px;white-space:pre-wrap}
+.status{padding:10px;border-radius:9px;background:#f8edf1;margin:10px 0;font-size:13px;white-space:pre-wrap}
 .tabs{display:flex;gap:7px;overflow:auto;margin:12px 0}
 .tabs button{width:auto;min-width:max-content;margin:0;padding:10px 13px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.stat{padding:13px;background:#edf5ee;border-radius:10px}
+.stat{padding:13px;background:#f8edf1;border-radius:10px}
 .stat b{display:block;font-size:23px;color:var(--g);margin-bottom:3px}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{flex:1;min-width:0}
@@ -37,14 +38,14 @@ button:disabled{opacity:.5}
 .listitem:last-child{border:0}
 .student{display:grid;grid-template-columns:minmax(0,1fr) 125px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .student select{padding:8px}
-.pill{display:inline-block;background:#e7f0e8;color:var(--g);padding:4px 8px;border-radius:20px;font-size:12px}
-.track{height:11px;background:#e8eee9;border-radius:20px;overflow:hidden}
-.fill{height:100%;background:#23834b;border-radius:20px}
+.pill{display:inline-block;background:#f6e8ed;color:var(--g);padding:4px 8px;border-radius:20px;font-size:12px}
+.track{height:11px;background:#f0e7ea;border-radius:20px;overflow:hidden}
+.fill{height:100%;background:#9b2343;border-radius:20px}
 .actions{display:flex;gap:6px;flex-wrap:wrap}
 .actions button{width:auto;flex:1;min-width:90px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
-th{background:#edf5ee}
+th{background:#f8edf1}
 .empty{color:var(--muted);padding:12px 0}
 @media(min-width:680px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media print{header,.tabs,button,.no-print{display:none!important}body{background:white}main{max-width:none;padding:0}.panel{box-shadow:none;break-inside:avoid}}
@@ -541,10 +542,10 @@ if(!w)return alert('Izinkan pop-up untuk mencetak PDF.');
 w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Laporan ${esc(x.month)}</title>
 <style>
 body{font:12px Arial;margin:25px;line-height:1.5}
-h1,h2{text-align:center;color:#14532d}
+h1,h2{text-align:center;color:#800020}
 table{width:100%;border-collapse:collapse}
 td,th{border:1px solid #aaa;padding:7px;text-align:left}
-th{background:#edf5ee}
+th{background:#f8edf1}
 .meta{padding:10px;border:1px solid #aaa}
 @page{size:A4;margin:15mm}
 </style></head><body>
@@ -688,8 +689,8 @@ const y=v=>T+(100-v)*(H-T-B)/100;
 
 let grid='';
 [0,25,50,75,100].forEach(v=>{
-grid+=`<line x1="${L}" y1="${y(v)}" x2="${W-R}" y2="${y(v)}" stroke="#dce7dd"/>
-<text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#647067">${v}%</text>`;
+grid+=`<line x1="${L}" y1="${y(v)}" x2="${W-R}" y2="${y(v)}" stroke="#ead5dc"/>
+<text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#76636b">${v}%</text>`;
 });
 
 let segments=[],current=[];
@@ -704,17 +705,17 @@ current.push([x(i),y(p.value)]);
 if(current.length)segments.push(current);
 
 const lines=segments.map(seg=>seg.length>1
-?`<polyline points="${seg.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#166534" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`
+?`<polyline points="${seg.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#9b2343" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`
 :'').join('');
 
 const points=monthly.map((p,i)=>p.value===null?'':`
-<circle cx="${x(i)}" cy="${y(p.value)}" r="5" fill="#166534">
+<circle cx="${x(i)}" cy="${y(p.value)}" r="5" fill="#9b2343">
 <title>${p.label}: ${Math.round(p.value)}%</title>
 </circle>
-<text x="${x(i)}" y="${y(p.value)-11}" text-anchor="middle" font-size="10" fill="#14532d">${Math.round(p.value)}%</text>`).join('');
+<text x="${x(i)}" y="${y(p.value)-11}" text-anchor="middle" font-size="10" fill="#800020">${Math.round(p.value)}%</text>`).join('');
 
 const labels=monthly.map((p,i)=>`
-<text x="${x(i)}" y="${H-15}" text-anchor="middle" font-size="11" fill="#647067">${p.label}</text>`).join('');
+<text x="${x(i)}" y="${H-15}" text-anchor="middle" font-size="11" fill="#76636b">${p.label}</text>`).join('');
 
 const populated=monthly.filter(p=>p.value!==null);
 const avg=populated.length?Math.round(populated.reduce((s,p)=>s+p.value,0)/populated.length):null;
