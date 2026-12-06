@@ -26,6 +26,7 @@ button.danger{background:#fee2e2;color:var(--red)}
 button:disabled{opacity:.5}
 .hidden{display:none!important}
 .muted,small{color:var(--muted);font-size:12px}
+.hint{display:block;color:#76636b;font-size:12px;line-height:1.5;margin:5px 1px 12px}
 .status{padding:10px;border-radius:9px;background:#f8edf1;margin:10px 0;font-size:13px;white-space:pre-wrap}
 .tabs{display:flex;gap:7px;overflow:auto;margin:12px 0}
 .tabs button{width:auto;min-width:max-content;margin:0;padding:10px 13px}
@@ -122,6 +123,18 @@ const materialFields=[
 ['worship','Praktik Ibadah'],
 ['other','Materi Lainnya']
 ];
+
+/* PETUNJUK PENGISIAN UNTUK GURU */
+const materialHints={
+writing:'Tuliskan apa yang dipelajari santri, misalnya menulis Pegon, makna Al-Qur’an, makna dalil, atau makna hadis.',
+reading:'Tuliskan nama surat atau bacaan yang disampaikan kepada santri.',
+surah:'Tuliskan nama surat yang dihafalkan oleh santri.',
+prayer:'Tuliskan doa yang dihafalkan oleh santri.',
+dalil:'Tuliskan dalil yang dihafalkan oleh santri.',
+character:'Tuliskan karakter yang diajarkan atau dipraktikkan dalam pertemuan.',
+worship:'Tuliskan praktik ibadah yang diajarkan atau dilatih, misalnya wudu atau salat.',
+other:'Tuliskan materi tambahan yang disampaikan dan belum termasuk dalam bagian di atas.'
+};
 
 let user=null,profile=null,tab='';
 
@@ -254,13 +267,10 @@ show(`<h2>Beranda Guru</h2>
 <div class="panel">
 <h3>Daftar Nama Santri</h3>
 <p><span class="pill">Total ${roster.length} santri aktif</span></p>
-
 <h3>Santri Laki-laki (${boys.length})</h3>
 ${renderNames(boys)}
-
 <h3>Santri Perempuan (${girls.length})</h3>
 ${renderNames(girls)}
-
 ${unknown.length?`<h3>Jenis Kelamin Belum Diisi (${unknown.length})</h3>${renderNames(unknown)}`:''}
 </div>`);
 }catch(e){
@@ -377,23 +387,46 @@ window.scrollTo({top:0,behavior:'smooth'});
 });
 }
 
-/* FORM LAPORAN GURU */
+/* FORM LAPORAN BULANAN GURU */
 async function reportForm(){
 const c=profile.classId,m=monthNow();
 
 show(`<h2>Laporan Bulanan</h2>
 <div class="panel">
-<label>Bulan laporan</label><input id="reportMonth" type="month" value="${m}">
-<label>Pertemuan terlaksana</label><input id="meetings" type="number" min="0">
-<label>Persentase kehadiran bulanan (%)</label><input id="attendancePercentage" type="number" min="0" max="100" placeholder="Contoh: 85">
+<p class="muted">Silakan isi laporan kegiatan pembelajaran pada bulan yang dipilih. Baca petunjuk di bawah setiap kolom agar materi yang disampaikan tercatat dengan jelas.</p>
+
+<label>Bulan laporan</label>
+<input id="reportMonth" type="month" value="${m}">
+
+<label>Pertemuan terlaksana</label>
+<input id="meetings" type="number" min="0" placeholder="Contoh: 12">
+<small class="hint">Isi jumlah pertemuan yang benar-benar terlaksana selama bulan tersebut.</small>
+
+<label>Persentase kehadiran bulanan (%)</label>
+<input id="attendancePercentage" type="number" min="0" max="100" placeholder="Contoh: 85">
+<small class="hint">Isi persentase kehadiran santri selama satu bulan, dari 0 sampai 100 persen.</small>
+
 <h3>Materi yang disampaikan</h3>
-${materialFields.map(([k,n])=>`<label>${n}</label><textarea id="mat_${k}"></textarea>`).join('')}
-<label>Persentase pencapaian materi (%)</label><input id="achievement" type="number" min="0" max="100">
-<label>Kendala dan catatan</label><textarea id="notes"></textarea>
+<p class="muted">Tuliskan materi yang benar-benar diajarkan atau dilatihkan selama bulan laporan. Jika tidak ada materi pada bagian tertentu, boleh dikosongkan.</p>
+
+${materialFields.map(([k,n])=>`
+<label>${n}</label>
+<textarea id="mat_${k}" placeholder="Tuliskan ${n.toLowerCase()} yang disampaikan..."></textarea>
+<small class="hint">${materialHints[k]}</small>
+`).join('')}
+
+<label>Persentase pencapaian materi (%)</label>
+<input id="achievement" type="number" min="0" max="100" placeholder="Contoh: 80">
+<small class="hint">Isi perkiraan persentase materi yang berhasil disampaikan atau dicapai sesuai rencana pembelajaran bulan tersebut.</small>
+
+<label>Kendala dan catatan</label>
+<textarea id="notes" placeholder="Tuliskan kendala yang dihadapi atau catatan penting selama kegiatan..."></textarea>
+<small class="hint">Tuliskan kendala selama pembelajaran, kondisi kelas, atau hal penting yang perlu diketahui Admin.</small>
+
 <button id="saveReport">Simpan Laporan Bulanan</button>
 <div id="reportMsg" class="status hidden"></div>
 </div>
-<p class="muted">Pilih bulan sebelumnya untuk memperbaiki laporan yang sudah dikirim.</p>`);
+<p class="muted">Pilih bulan sebelumnya untuk membuka dan memperbaiki laporan yang sudah pernah disimpan.</p>`);
 
 async function load(){
 const mo=$('reportMonth').value;
