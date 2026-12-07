@@ -793,7 +793,7 @@ if(profile.role==='teacher'&&!profile.classId)throw Error('Kelas guru belum dite
 
 $('login').classList.add('hidden');
 $('app').classList.remove('hidden');
-$('welcome').textContent=profile.role==='admin'?'Halo, Ilham!':'Halo, '+(profile.name||'Guru');
+$('welcome').textContent=profile.role==='admin'?'Halo, Kink Ilham!':'Halo, '+(profile.name||'Guru');
 $('roleInfo').textContent=profile.role==='admin'?'Administrator':'Guru · '+clsName(profile.classId);
 tab='home';
 openTab('home');
